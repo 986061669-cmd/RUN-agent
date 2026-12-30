@@ -13,6 +13,10 @@ import sys
 
 import paramiko
 
+# 某些环境（受限沙箱 / 深调用栈）里 paramiko 建立加密通道时会撞到默认递归上限，
+# 报一个和 SSH 完全无关的 RecursionError；这里先放宽。
+sys.setrecursionlimit(30000)
+
 HOST = os.environ.get("DEPLOY_HOST", "")
 USER = os.environ.get("DEPLOY_USER", "root")
 PASSWORD = os.environ.get("DEPLOY_PASSWORD", "")
@@ -30,7 +34,8 @@ def main():
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     print(f"连接 {HOST} ...")
-    client.connect(HOST, port=22, username=USER, password=PASSWORD, timeout=20)
+    client.connect(HOST, port=22, username=USER, password=PASSWORD, timeout=20,
+                   look_for_keys=False, allow_agent=False)
 
     sftp = client.open_sftp()
 
